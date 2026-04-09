@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>LightReader — Medidor Analógico</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0a; --s1:#141414; --s2:#1c1c1c; --s3:#262626;
+  --amb:#c8882c; --amb2:#e8a84a; --amb3:#f5c870;
+  --grn:#2a9450; --grn2:#40c070;
+  --red:#c03838; --red2:#e06060;
+  --txt:#d8c8a8; --td:#907860; --td2:#503a28; --brd:#282828;
+  --mono:'IBM Plex Mono','Courier New',monospace;
+  --serif:'Playfair Display',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;min-height:100vh;max-width:500px;margin:0 auto}
+a{color:var(--amb2);text-decoration:none}
+
+/* HEADER */
+header{padding:14px 18px 12px;border-bottom:1px solid var(--brd);display:flex;align-items:baseline;gap:12px;background:var(--s1)}
+.logo{font-family:var(--serif);font-size:22px;color:var(--amb2);letter-spacing:0.01em}
+.logo-sub{font-size:10px;color:var(--td);text-transform:uppercase;letter-spacing:0.14em}
+
+/* CONTROLS */
+.controls{padding:12px 18px;display:grid;grid-template-columns:1fr 1fr;gap:9px;border-bottom:1px solid var(--brd)}
+.ctrl{display:flex;flex-direction:column;gap:3px}
+.ctrl-label{font-size:9.5px;text-transform:uppercase;letter-spacing:0.1em;color:var(--td)}
+select{background:var(--s2);border:1px solid var(--s3);color:var(--txt);font-family:var(--mono);font-size:12px;padding:7px 8px;border-radius:3px;-webkit-appearance:none;appearance:none;width:100%;cursor:pointer}
+select:focus{outline:1px solid var(--amb);border-color:var(--amb)}
+
+/* CALIBRATION */
+.calib-row{padding:10px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--brd);background:var(--s1)}
+.calib-lbl{font-size:9.5px;color:var(--td);text-transform:uppercase;letter-spacing:0.1em;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--amb);height:4px;cursor:pointer}
+.calib-val{font-size:13px;color:var(--amb2);min-width:36px;text-align:right}
+
+/* METER SECTION */
+.meter-sec{padding:14px 18px;border-bottom:1px solid var(--brd)}
+#video-wrap{position:relative;width:100%;background:#000;border-radius:4px;overflow:hidden;margin-bottom:12px;aspect-ratio:4/3;display:none}
+#vid{width:100%;height:100%;object-fit:cover;display:block}
+.vid-badge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.65);color:var(--amb2);font-size:10px;padding:3px 8px;border-radius:2px;letter-spacing:0.08em}
+.start-ph{text-align:center;padding:28px 16px;color:var(--td);font-size:12px;line-height:2;border:1px dashed var(--s3);border-radius:4px;margin-bottom:14px}
+.start-ph span{color:var(--amb)}
+#meter-wrap{width:100%;max-width:340px;margin:0 auto 6px}
+.ev-display{text-align:center;padding:4px 0 6px}
+.ev-label{font-size:9.5px;color:var(--td);text-transform:uppercase;letter-spacing:0.15em}
+.ev-value{font-size:46px;font-weight:300;color:var(--amb2);letter-spacing:-0.02em;line-height:1.05;transition:color 0.4s}
+.ev-desc{font-size:11px;color:var(--td);margin-top:1px;min-height:14px}
+.method-tag{display:none;font-size:10px;margin-top:5px;padding:2px 9px;border-radius:2px;letter-spacing:0.05em}
+.m-sensor{background:rgba(42,148,80,0.18);color:var(--grn2)}
+.m-pixel{background:rgba(200,136,44,0.12);color:var(--amb)}
+.btn-cam{width:100%;padding:12px;background:var(--s2);border:1px solid var(--amb);color:var(--amb2);font-family:var(--mono);font-size:13px;letter-spacing:0.1em;text-transform:uppercase;border-radius:3px;cursor:pointer;margin-top:12px;transition:background 0.15s}
+.btn-cam:active{background:var(--s3)}
+.btn-cam.on{border-color:var(--red2);color:var(--red2)}
+
+/* ZONE SYSTEM */
+.zone-sec{padding:12px 18px 10px;border-bottom:1px solid var(--brd)}
+.sec-title{font-size:9.5px;text-transform:uppercase;letter-spacing:0.15em;color:var(--td);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--brd)}
+.zone-bar{display:flex;height:18px;border-radius:3px;overflow:hidden;margin-bottom:2px;position:relative}
+.zone-seg{flex:1;border-right:1px solid rgba(0,0,0,0.4)}
+.zone-ptr-wrap{position:relative;height:10px}
+.zone-ptr{position:absolute;top:0;width:2px;height:14px;background:var(--txt);border-radius:1px;transform:translateX(-50%);transition:left 0.5s;margin-top:-6px}
+.zone-lbls{display:flex;justify-content:space-between;font-size:10px;color:var(--td2);margin-top:3px}
+
+/* RECOMMENDATIONS */
+.rec-sec{padding:14px 18px;border-bottom:1px solid var(--brd)}
+.rec-list{display:flex;flex-direction:column;gap:5px}
+.rec-item{display:grid;grid-template-columns:14px 70px 70px 54px auto;align-items:center;gap:6px;padding:8px 10px;background:var(--s1);border-radius:3px;border:1px solid var(--brd);transition:border-color 0.3s}
+.rec-item.perfect{border-color:rgba(40,192,112,0.35)}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.d-ok{background:var(--grn2);box-shadow:0 0 4px rgba(64,192,112,0.5)}
+.d-close{background:var(--amb2)}
+.d-off{background:var(--td2)}
+.rec-ap,.rec-sh{font-size:14px}
+.rec-delta{font-size:11px;text-align:right}
+.dlt-ok{color:var(--grn2)}
+.dlt-cl{color:var(--amb2)}
+.dlt-off{color:var(--td)}
+.rec-note{font-size:10px;color:var(--amb);text-align:right}
+.no-data{color:var(--td);font-size:12px;text-align:center;padding:18px}
+
+/* INFO SECTION */
+.info-sec{padding:14px 18px 32px}
+.cam-header{display:flex;align-items:baseline;gap:10px;background:var(--s2);border:1px solid var(--s3);padding:8px 12px;border-radius:3px;margin-bottom:11px}
+.cam-name{font-family:var(--serif);font-size:16px;color:var(--amb2)}
+.cam-year{font-size:11px;color:var(--td)}
+.cam-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:11px}
+.cam-cell{background:var(--s1);border-radius:3px;padding:7px 10px}
+.cam-cell-lbl{font-size:9.5px;color:var(--td);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:2px}
+.cam-cell-val{font-size:12px;color:var(--txt)}
+.cam-cell-val.hi{color:var(--amb2)}
+.mode-pill{display:inline-block;background:var(--s3);padding:2px 7px;border-radius:2px;font-size:11px;margin-right:3px}
+.cam-notes{font-size:12px;line-height:1.85;color:var(--td);border-left:2px solid var(--amb);padding-left:12px;margin-bottom:9px}
+.cam-best{font-size:11px;color:var(--amb);background:rgba(200,136,44,0.08);padding:7px 10px;border-radius:3px}
+
+/* NOTICE */
+.notice{margin:0 18px 12px;padding:9px 11px;background:rgba(200,136,44,0.07);border:1px solid rgba(200,136,44,0.25);border-radius:3px;font-size:11px;color:var(--td);line-height:1.7}
+.notice b{color:var(--amb2)}
+
+/* HTTPS WARN */
+#https-warn{display:none;margin:10px 18px;padding:9px 12px;background:rgba(200,56,56,0.1);border:1px solid rgba(200,56,56,0.3);border-radius:3px;font-size:11px;color:var(--red2);line-height:1.7}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">LightReader</span>
+  <span class="logo-sub">Medidor de Luz Analógico</span>
+</header>
+
+<div id="https-warn">
+  ⚠ A câmara requer <b>HTTPS</b> ou <b>localhost</b>.<br>
+  Abra o ficheiro via servidor local ou carregue para HTTPS.
+</div>
+
+<div class="controls">
+  <div class="ctrl">
+    <span class="ctrl-label">Câmara Analógica</span>
+    <select id="camSel"></select>
+  </div>
+  <div class="ctrl">
+    <span class="ctrl-label">ISO do Filme</span>
+    <select id="isoSel">
+      <option value="25">ISO 25</option>
+      <option value="50">ISO 50</option>
+      <option value="100" selected>ISO 100</option>
+      <option value="200">ISO 200</option>
+      <option value="400">ISO 400</option>
+      <option value="800">ISO 800</option>
+      <option value="1600">ISO 1600</option>
+      <option value="3200">ISO 3200</option>
+    </select>
+  </div>
+  <div class="ctrl">
+    <span class="ctrl-label">Abertura Mín. Lente</span>
+    <select id="lensSel">
+      <option value="1">f/1.0</option>
+      <option value="1.2">f/1.2</option>
+      <option value="1.4">f/1.4</option>
+      <option value="1.7">f/1.7</option>
+      <option value="1.8" selected>f/1.8</option>
+      <option value="2">f/2</option>
+      <option value="2.8">f/2.8</option>
+      <option value="3.5">f/3.5</option>
+      <option value="4">f/4</option>
+      <option value="5.6">f/5.6</option>
+    </select>
+  </div>
+  <div class="ctrl">
+    <span class="ctrl-label">Abertura Tel. Android</span>
+    <select id="phoneApSel">
+      <option value="1.5">f/1.5</option>
+      <option value="1.6">f/1.6</option>
+      <option value="1.7">f/1.7</option>
+      <option value="1.8" selected>f/1.8</option>
+      <option value="2.0">f/2.0</option>
+      <option value="2.2">f/2.2</option>
+      <option value="2.4">f/2.4</option>
+      <option value="2.8">f/2.8</option>
+    </select>
+  </div>
+</div>
+
+<div class="calib-row">
+  <span class="calib-lbl">Calibração EV</span>
+  <input type="range" id="calibSl" min="-4" max="4" step="0.5" value="0">
+  <span class="calib-val" id="calibVal">±0</span>
+</div>
+
+<div class="meter-sec">
+  <div id="video-wrap">
+    <video id="vid" autoplay muted playsinline></video>
+    <canvas id="cvs" style="display:none" width="48" height="36"></canvas>
+    <div class="vid-badge" id="vidBadge">—</div>
+  </div>
+
+  <div class="start-ph" id="startPh">
+    Aponte a câmara para a cena a fotografar<br>
+    e prima <span>Activar Câmara</span><br>
+    <small style="font-size:10px;color:var(--td2)">Requer HTTPS ou localhost · Chrome Android recomendado</small>
+  </div>
+
+  <div id="meter-wrap">
+    <svg id="mSvg" viewBox="0 0 300 165" xmlns="http://www.w3.org/2000/svg">
+      <rect width="300" height="165" fill="#111" rx="4"/>
+      <g id="arcG"></g>
+      <g id="needleG" transform="translate(150,148)">
+        <line id="ndl" x1="0" y1="0" x2="-105" y2="0" stroke="#404040" stroke-width="2" stroke-linecap="round"/>
+        <circle r="6" fill="#404040"/>
+        <circle r="3" fill="#111"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="ev-display">
+    <div class="ev-label">Valor de Exposição</div>
+    <div class="ev-value" id="evVal">—</div>
+    <div class="ev-desc" id="evDesc">—</div>
+    <span class="method-tag" id="mTag"></span>
+  </div>
+
+  <button class="btn-cam" id="btnCam" onclick="toggleCam()">▶ Activar Câmara</button>
+</div>
+
+<div class="zone-sec">
+  <div class="sec-title">Sistema de Zonas</div>
+  <div class="zone-bar" id="zBar"></div>
+  <div class="zone-ptr-wrap"><div class="zone-ptr" id="zPtr" style="left:50%"></div></div>
+  <div class="zone-lbls">
+    <span>← Sombras</span><span>Cinza 18%</span><span>Altas Luzes →</span>
+  </div>
+</div>
+
+<div class="notice">
+  <b>Precisão:</b> Quando disponível, usa metadados do sensor Android (exposureTime/ISO) — indicado por <b style="color:var(--grn2)">✓ sensor</b>.
+  O modo <b style="color:var(--amb)">≈ pixel</b> usa luminância média do frame — a câmara auto-expõe, pelo que o valor pode desviar ±2 EV.
+  Use o slider de <b>Calibração</b> para ajustar. Para maior precisão: bloqueie a exposição do telemóvel (toque longo) antes de medir.
+</div>
+
+<div class="rec-sec">
+  <div class="sec-title">Exposições Recomendadas</div>
+  <div class="rec-list" id="recList">
+    <div class="no-data">Active a câmara para calcular exposições</div>
+  </div>
+</div>
+
+<div class="info-sec">
+  <div class="sec-title">Câmara Seleccionada</div>
+  <div id="camInfo"></div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────────
+// BASE DE DADOS DE CÂMARAS
+// ──────────────────────────────────────────────────
+const DB = {
+  'Minolta X-700':{
+    year:1981,type:'35mm SLR',
+    modes:['P','Av','M'],
+    shutters:[['B',30],['1"',1],['1/2"',0.5],['1/4"',0.25],['1/8"',0.125],
+      ['1/15"',1/15],['1/30"',1/30],['1/60"',1/60],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],['1/1000"',1/1000]],
+    maxAp:22, syncNum:60, syncLbl:'1/60s',
+    metering:'CW TTL · 60/40%', battery:'2× SR44 / LR44',
+    sweet:[5.6,8,11],
+    notes:'Modo P: câmara define abertura e velocidade automaticamente. Modo Av (abertura prioritária): define a abertura e a câmara ajusta a velocidade de forma stepless entre 1s e 1/1000s. Sem modo de prioridade de velocidade. Sync de flash: 1/60s — não ultrapasse este valor com flash. Medidor TTL de espelho com 60% central / 40% envolvente.',
+    best:'Retratos e paisagem em modo Av — silenciosa e fiável'
+  },
+  'Minolta XD-7':{
+    year:1977,type:'35mm SLR',
+    modes:['Av','Tv','M'],
+    shutters:[['B',30],['4"',4],['2"',2],['1"',1],['1/2"',0.5],['1/4"',0.25],
+      ['1/8"',0.125],['1/15"',1/15],['1/30"',1/30],['1/60"',1/60],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],['1/1000"',1/1000]],
+    maxAp:22, syncNum:100, syncLbl:'1/100s',
+    metering:'CW TTL · spot central SPD',battery:'2× SR44 / LR44',
+    sweet:[5.6,8,11],
+    notes:'Câmara dual-priority única do seu tempo: possui Av (abertura prioritária) e Tv (velocidade prioritária). Em Tv, define-se a velocidade e a câmara ajusta a abertura automaticamente — ideal para congelar movimento. Medição por spot central com célula SPD de resposta rápida. Sync flash 1/100s — melhor que a concorrência da época.',
+    best:'Versatilidade total — Av+Tv numa só câmara dos anos 70'
+  },
+  'Minolta XD-7 (85mm f/1.7)':{
+    year:1977,type:'35mm SLR · Rokkor-X 85mm',
+    modes:['Av','Tv','M'],
+    shutters:[['B',30],['4"',4],['2"',2],['1"',1],['1/2"',0.5],['1/4"',0.25],
+      ['1/8"',0.125],['1/15"',1/15],['1/30"',1/30],['1/60"',1/60],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],['1/1000"',1/1000]],
+    maxAp:16, syncNum:100, syncLbl:'1/100s',
+    metering:'CW TTL · spot central SPD',battery:'2× SR44 / LR44',
+    sweet:[2.8,4,5.6],
+    lensNote:'Rokkor-X 85mm f/1.7 MC — lente optimizada para f/2.8–f/5.6. Sweet spot em f/2.8-f/4 para retratos. Velocidade mínima segura à mão: 1/125s com esta focal.',
+    notes:'XD-7 com Rokkor-X 85mm f/1.7: combinação ideal para o projecto Parcial. Em f/1.7 o bokeh é suave mas a nitidez só aparece a partir de f/2.8. Para fragmentação de figura humana, use Av em f/2-f/4 — a câmara ajusta a velocidade automaticamente mantendo a profundidade de campo.',
+    best:'Projecto Parcial — fragmentação com Rokkor-X 85mm'
+  },
+  'Nikon FM2':{
+    year:1982,type:'35mm SLR',
+    modes:['M'],
+    shutters:[['B',30],['1"',1],['1/2"',0.5],['1/4"',0.25],['1/8"',0.125],
+      ['1/15"',1/15],['1/30"',1/30],['1/60"',1/60],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],
+      ['1/1000"',1/1000],['1/2000"',1/2000],['1/4000"',1/4000]],
+    maxAp:22, syncNum:250, syncLbl:'1/250s',
+    metering:'CW TTL · 60/40%',battery:'2× SR44 / LR44',
+    sweet:[5.6,8],
+    notes:'Câmara totalmente manual — sem automatismos de exposição. O medidor TTL indica a exposição correcta, sem actuar sobre obturador ou diafragma. Velocidade máxima 1/4000s e sync flash 1/250s — excepcionalmente rápido. Corpo de metal, extremamente robusto. Obturador de lamelas de titânio. Ideal para trabalho deliberado e consciente.',
+    best:'Controlo total da exposição — rua, reportagem, paisagem'
+  },
+  'Nikon FE2':{
+    year:1983,type:'35mm SLR',
+    modes:['Av','M'],
+    shutters:[['B',30],['8"',8],['4"',4],['2"',2],['1"',1],['1/2"',0.5],
+      ['1/4"',0.25],['1/8"',0.125],['1/15"',1/15],['1/30"',1/30],
+      ['1/60"',1/60],['1/125"',1/125],['1/250"',1/250],
+      ['1/500"',1/500],['1/1000"',1/1000],['1/2000"',1/2000],['1/4000"',1/4000]],
+    maxAp:22, syncNum:250, syncLbl:'1/250s',
+    metering:'CW TTL · 60/40%',battery:'2× SR44 / LR44',
+    sweet:[5.6,8],
+    notes:'Combina abertura prioritária (Av) com controlo manual total. Stepless de 8s a 1/4000s em modo Av — ideal para luz natural variável. Sync flash 1/250s excepcional. O medidor funciona em Manual com indicação de sub/sobreexposição por LEDs. Leve e compacto para o seu nível de prestação.',
+    best:'Reportagem e retrato — versatilidade com rigor'
+  },
+  'Olympus OM-1':{
+    year:1972,type:'35mm SLR',
+    modes:['M'],
+    shutters:[['B',30],['1"',1],['1/2"',0.5],['1/4"',0.25],['1/8"',0.125],
+      ['1/15"',1/15],['1/30"',1/30],['1/60"',1/60],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],['1/1000"',1/1000]],
+    maxAp:22, syncNum:60, syncLbl:'1/60s',
+    metering:'CW TTL · spot central (pilhas)',battery:'Nenhuma (mecânica pura)',
+    sweet:[5.6,8,11],
+    notes:'Câmara completamente mecânica — dispara sem pilhas! O medidor CdS necessita de pilhas mas a exposição é inteiramente mecânica. Manual puro. Corpo extraordinariamente compacto para uma SLR. Medição integrada no espelho. Ideal para aprender fotometria sem depender de electrónica.',
+    best:'Aprendizagem rigorosa · independência total de pilhas'
+  },
+  'Olympus OM-10':{
+    year:1979,type:'35mm SLR',
+    modes:['Av','M*'],
+    shutters:[['1"',1],['1/2"',0.5],['1/4"',0.25],['1/8"',0.125],
+      ['1/15"',1/15],['1/30"',1/30],['1/60"',1/60],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],['1/1000"',1/1000]],
+    maxAp:22, syncNum:60, syncLbl:'1/60s',
+    metering:'CW TTL',battery:'2× SR44',
+    sweet:[5.6,8,11],
+    notes:'Abertura prioritária automática. Modo manual disponível apenas com adaptador "Manual Adapter" opcional. Câmara de entrada de gama da OM — muito popular como primeira analógica. Sem prioridade de velocidade.',
+    best:'Iniciação à fotografia analógica em Av'
+  },
+  'Canon AE-1':{
+    year:1976,type:'35mm SLR',
+    modes:['Tv','M'],
+    shutters:[['B',30],['2"',2],['1"',1],['1/2"',0.5],['1/4"',0.25],
+      ['1/8"',0.125],['1/15"',1/15],['1/30"',1/30],['1/60"',1/60],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],['1/1000"',1/1000]],
+    maxAp:22, syncNum:60, syncLbl:'1/60s',
+    metering:'CW TTL',battery:'1× 6V 4LR44',
+    sweet:[5.6,8],
+    notes:'Prioridade de velocidade (Tv): define-se a velocidade e a câmara ajusta a abertura. Útil para acção e desporto. Para controlo de abertura, use modo Manual. Nota: o "squeak" do espelho é uma falha comum — ruído ao disparar indica necessidade de lubrificação. Sem modo Av.',
+    best:'Iniciação · fotografia de acção em Tv'
+  },
+  'Pentax K1000':{
+    year:1976,type:'35mm SLR',
+    modes:['M'],
+    shutters:[['B',30],['1"',1],['1/2"',0.5],['1/4"',0.25],['1/8"',0.125],
+      ['1/15"',1/15],['1/30"',1/30],['1/60"',1/60],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],['1/1000"',1/1000]],
+    maxAp:22, syncNum:60, syncLbl:'1/60s',
+    metering:'Match-needle TTL',battery:'1× SR44 (só medidor)',
+    sweet:[5.6,8,11],
+    notes:'Câmara puramente mecânica. Medidor match-needle: alinhe a agulha com o índice central para exposição correcta. Funciona sem pilhas (medidor inactivo). Construção simples e ultra-robusta. Excelente para aprender — sem automatismos que "corrijam" os seus erros.',
+    best:'Aprendizagem da exposição manual pura'
+  },
+  'Leica M6':{
+    year:1984,type:'35mm Telêmetro',
+    modes:['M'],
+    shutters:[['B',30],['1"',1],['1/2"',0.5],['1/4"',0.25],['1/8"',0.125],
+      ['1/15"',1/15],['1/30"',1/30],['1/50"',1/50],
+      ['1/125"',1/125],['1/250"',1/250],['1/500"',1/500],['1/1000"',1/1000]],
+    maxAp:22, syncNum:50, syncLbl:'1/50s',
+    metering:'TTL spot central · LEDs',battery:'2× SR44',
+    sweet:[5.6,8],
+    notes:'Telêmetro clássico — focagem por telêmetro coincidente (sem SLR). Medidor indica sub/sobreexposição por LEDs: ▲ sobreexposto · ● correcto · ▼ subexposto. Obturador de cortina de titânio. Silenciosa — ideal para rua e fotojornalismo. Compatível com lentes M desde os anos 30.',
+    best:'Fotografia de rua discreta e precisa'
+  },
+  'Contax RTS II':{
+    year:1982,type:'35mm SLR',
+    modes:['Av','M'],
+    shutters:[['B',30],['4"',4],['2"',2],['1"',1],['1/2"',0.5],
+      ['1/4"',0.25],['1/8"',0.125],['1/15"',1/15],['1/30"',1/30],
+      ['1/60"',1/60],['1/125"',1/125],['1/250"',1/250],
+      ['1/500"',1/500],['1/1000"',1/1000],['1/2000"',1/2000]],
+    maxAp:22, syncNum:60, syncLbl:'1/60s',
+    metering:'TTL · spot central + média ponderada',battery:'2× 1.55V SR44',
+    sweet:[5.6,8],
+    notes:'Câmara de alta prestação com sistema Contax/Yashica. Abertura prioritária stepless. Medidor com dois modos: spot central ou média ponderada selectável. Obturador vertical metálico de alta precisão. Compatível com as excelentes lentes Zeiss.',
+    best:'Alta qualidade óptica com lentes Zeiss'
+  }
+};
+
+// ──────────────────────────────────────────────────
+// ESTADO
+// ──────────────────────────────────────────────────
+let stream=null, raf=null, lastTs=0, curEV=null, camOn=false;
+
+// ──────────────────────────────────────────────────
+// INIT
+// ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  // HTTPS check
+  if(location.protocol!=='https:' && location.hostname!=='localhost' && location.hostname!=='127.0.0.1'){
+    document.getElementById('https-warn').style.display='block';
+  }
+
+  const sel=document.getElementById('camSel');
+  Object.keys(DB).forEach(n=>{
+    const o=document.createElement('option');
+    o.value=n; o.textContent=n;
+    if(n==='Minolta X-700') o.selected=true;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change',()=>{ renderCamInfo(); if(curEV!==null) renderRecs(curEV); });
+  document.getElementById('isoSel').addEventListener('change',()=>{ if(curEV!==null) renderRecs(curEV); });
+  document.getElementById('lensSel').addEventListener('change',()=>{ if(curEV!==null) renderRecs(curEV); });
+  document.getElementById('calibSl').addEventListener('input',e=>{
+    const v=parseFloat(e.target.value);
+    document.getElementById('calibVal').textContent=v>=0?'+'+v:v;
+  });
+
+  buildMeter();
+  renderZoneBar();
+  renderCamInfo();
+  updateNeedle(null);
+});
+
+// ──────────────────────────────────────────────────
+// MEDIDOR SVG
+// ──────────────────────────────────────────────────
+function buildMeter(){
+  const g=document.getElementById('arcG');
+  const cx=150,cy=148,R=114;
+
+  // Zonas coloridas
+  const zones=[
+    {a:0,b:5,fill:'#2a0e0e'},
+    {a:5,b:9,fill:'#261608'},
+    {a:9,b:11,fill:'#201c08'},
+    {a:11,b:14,fill:'#0a1e0e'},
+    {a:14,b:17,fill:'#081420'},
+    {a:17,b:20,fill:'#200808'},
+  ];
+
+  function ev2ang(ev){ return Math.PI+(ev/20)*Math.PI; }
+  function pt(ev,r){ const a=ev2ang(ev); return {x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)}; }
+  function arc(ev0,ev1,r,sw){
+    const p0=pt(ev0,r),p1=pt(ev1,r);
+    return `A ${r} ${r} 0 0 ${sw} ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
+  }
+
+  zones.forEach(z=>{
+    const ro=R+10,ri=R-10;
+    const p0o=pt(z.a,ro),p1o=pt(z.b,ro),p0i=pt(z.a,ri),p1i=pt(z.b,ri);
+    const d=`M ${p0i.x.toFixed(2)} ${p0i.y.toFixed(2)} L ${p0o.x.toFixed(2)} ${p0o.y.toFixed(2)} ${arc(z.a,z.b,ro,0)} L ${p1i.x.toFixed(2)} ${p1i.y.toFixed(2)} ${arc(z.b,z.a,ri,1)} Z`;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',d); path.setAttribute('fill',z.fill);
+    g.appendChild(path);
+  });
+
+  // Arco principal
+  const arcEl=document.createElementNS('http://www.w3.org/2000/svg','path');
+  const leftPt=pt(0,R),rightPt=pt(20,R);
+  arcEl.setAttribute('d',`M ${leftPt.x.toFixed(1)} ${leftPt.y.toFixed(1)} A ${R} ${R} 0 0 0 ${rightPt.x.toFixed(1)} ${rightPt.y.toFixed(1)}`);
+  arcEl.setAttribute('fill','none'); arcEl.setAttribute('stroke','#2e2e2e'); arcEl.setAttribute('stroke-width','1');
+  g.appendChild(arcEl);
+
+  // Ticks e labels
+  for(let ev=0;ev<=20;ev++){
+    const major=ev%5===0,minor5=ev%1===0;
+    const r1=R-(major?17:7),r2=R+(major?6:2);
+    const p1=pt(ev,r1),p2=pt(ev,r2);
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',p1.x.toFixed(1)); line.setAttribute('y1',p1.y.toFixed(1));
+    line.setAttribute('x2',p2.x.toFixed(1)); line.setAttribute('y2',p2.y.toFixed(1));
+    line.setAttribute('stroke',major?'#907860':'#383838');
+    line.setAttribute('stroke-width',major?'1.5':'0.8');
+    g.appendChild(line);
+    if(major){
+      const lp=pt(ev,r1-10);
+      const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x',lp.x.toFixed(1)); t.setAttribute('y',(lp.y+3.5).toFixed(1));
+      t.setAttribute('text-anchor','middle'); t.setAttribute('fill','#907860');
+      t.setAttribute('font-size','9'); t.setAttribute('font-family','monospace');
+      t.textContent=ev; g.appendChild(t);
+    }
+  }
+
+  // Labels zona
+  [{ev:2.5,lbl:'noite'},{ev:7,lbl:'interior'},{ev:12.5,lbl:'dia'},{ev:17.5,lbl:'sol'}].forEach(d=>{
+    const p=pt(d.ev,R-30);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',p.x.toFixed(1)); t.setAttribute('y',(p.y+3).toFixed(1));
+    t.setAttribute('text-anchor','middle'); t.setAttribute('fill','#3a3020');
+    t.setAttribute('font-size','8'); t.setAttribute('font-family','monospace');
+    t.textContent=d.lbl; g.appendChild(t);
+  });
+}
+
+function updateNeedle(ev){
+  const ndl=document.getElementById('ndl');
+  const cir=document.querySelector('#needleG circle');
+  if(ev===null){
+    ndl.setAttribute('x2','-105'); ndl.setAttribute('y2','0');
+    ndl.setAttribute('stroke','#404040'); cir.setAttribute('fill','#404040'); return;
+  }
+  const ang=Math.PI+(Math.max(0,Math.min(20,ev))/20)*Math.PI;
+  const x2=(110*Math.cos(ang)).toFixed(2);
+  const y2=(110*Math.sin(ang)).toFixed(2);
+  ndl.setAttribute('x2',x2); ndl.setAttribute('y2',y2);
+  let col='#c8882c';
+  if(ev>=9&&ev<=14) col='#40c070';
+  else if(ev<5||ev>17) col='#e06060';
+  ndl.setAttribute('stroke',col); cir.setAttribute('fill',col);
+}
+
+// ──────────────────────────────────────────────────
+// ZONA SYSTEM
+// ──────────────────────────────────────────────────
+function renderZoneBar(){
+  const bar=document.getElementById('zBar');
+  const cols=['#0a0a0a','#181818','#2a2a2a','#404040','#5c5c5c','#808080',
+    '#a0a0a0','#bdbdbd','#d5d5d5','#ebebeb','#fafafa'];
+  bar.innerHTML=cols.map(c=>`<div class="zone-seg" style="background:${c}"></div>`).join('');
+}
+function updateZonePtr(ev){
+  // Map EV 4-17 → 0-100% across 11 zones
+  const pct=Math.max(0,Math.min(100,((ev-4)/13)*100));
+  document.getElementById('zPtr').style.left=pct+'%';
+}
+
+// ──────────────────────────────────────────────────
+// EV DESCRIPTIONS
+// ──────────────────────────────────────────────────
+function evDesc(ev){
+  if(ev<2)  return 'Noite sem lua / Escuridão total';
+  if(ev<4)  return 'Noite — iluminação mínima';
+  if(ev<6)  return 'Noite urbana / Luz de velas';
+  if(ev<8)  return 'Interior com luz fraca';
+  if(ev<10) return 'Interior com luz artificial normal';
+  if(ev<12) return 'Interior muito iluminado / Sombra exterior';
+  if(ev<13) return 'Dia nublado / Sombra aberta';
+  if(ev<14) return 'Dia com luz difusa — sem sol directo';
+  if(ev<16) return 'Sol directo — luz típica de meio-dia';
+  if(ev<18) return 'Sol forte em céu limpo';
+  return 'Sol intenso — reflexo em areia ou neve';
+}
+
+// ──────────────────────────────────────────────────
+// CÁLCULO DE EXPOSIÇÕES
+// ──────────────────────────────────────────────────
+const ALL_APS=[1,1.2,1.4,1.7,1.8,2,2.8,3.5,4,5.6,8,11,16,22];
+
+function calcEVfromPixel(lum,calib){
+  if(lum<=0.001) return 3;
+  return Math.log2(lum/0.18)+12+calib;
+}
+function calcEVfromSensor(expTimeSec,sensorISO,phoneAp,filmISO,calib){
+  const ev_cam=Math.log2((phoneAp*phoneAp)/expTimeSec);
+  return ev_cam-Math.log2(sensorISO/filmISO)+calib;
+}
+
+function getRecs(ev,camKey,lensMinAp){
+  const cam=DB[camKey]; if(!cam) return [];
+  const aps=ALL_APS.filter(a=>a>=parseFloat(lensMinAp)&&a<=cam.maxAp);
+  const res=[];
+  for(const [lbl,t] of cam.shutters){
+    for(const ap of aps){
+      const actualEV=Math.log2(ap*ap/t);
+      const delta=actualEV-ev;
+      if(Math.abs(delta)<=1.5){
+        res.push({shutter:lbl,shutterSec:t,ap,delta,sweet:cam.sweet.includes(ap),flashWarn:t<1/cam.syncNum});
+      }
+    }
+  }
+  res.sort((a,b)=>{
+    const da=Math.abs(a.delta),db=Math.abs(b.delta);
+    if(Math.abs(da-db)>0.1) return da-db;
+    if(a.sweet!==b.sweet) return a.sweet?-1:1;
+    return a.shutterSec-b.shutterSec; // faster shutter preferred
+  });
+  const seen=new Set(), out=[];
+  for(const r of res){
+    const k=`${r.ap}|${r.shutter}`;
+    if(!seen.has(k)){seen.add(k);out.push(r);}
+  }
+  return out.slice(0,8);
+}
+
+function renderRecs(ev){
+  const camKey=document.getElementById('camSel').value;
+  const lensMin=document.getElementById('lensSel').value;
+  const recs=getRecs(ev,camKey,lensMin);
+  const list=document.getElementById('recList');
+  if(!recs.length){
+    list.innerHTML='<div class="no-data">Sem combinações válidas para este EV</div>'; return;
+  }
+  list.innerHTML=recs.map(r=>{
+    const ok=Math.abs(r.delta)<=0.25, cl=Math.abs(r.delta)<=0.75;
+    const dc=ok?'d-ok':cl?'d-close':'d-off';
+    const tc=ok?'var(--grn2)':cl?'var(--txt)':'var(--td)';
+    const dtc=ok?'dlt-ok':cl?'dlt-cl':'dlt-off';
+    const ds=r.delta>=0?'+'+r.delta.toFixed(1):r.delta.toFixed(1);
+    const note=r.sweet?'★':r.flashWarn?'<span style="color:var(--amb)">⚡</span>':'';
+    return `<div class="rec-item${ok?' perfect':''}">
+      <span class="dot ${dc}"></span>
+      <span class="rec-ap" style="color:${tc}">f/${r.ap}</span>
+      <span class="rec-sh" style="color:${tc}">${r.shutter}</span>
+      <span class="rec-delta ${dtc}">${ds} EV</span>
+      <span class="rec-note">${note}</span>
+    </div>`;
+  }).join('');
+}
+
+// ──────────────────────────────────────────────────
+// NOTAS DA CÂMARA
+// ──────────────────────────────────────────────────
+function renderCamInfo(){
+  const key=document.getElementById('camSel').value;
+  const cam=DB[key]; if(!cam) return;
+  const modes=cam.modes.map(m=>`<span class="mode-pill">${m}</span>`).join('');
+  document.getElementById('camInfo').innerHTML=`
+    <div class="cam-header">
+      <span class="cam-name">${key}</span>
+      <span class="cam-year">${cam.year} · ${cam.type}</span>
+    </div>
+    <div class="cam-grid">
+      <div class="cam-cell"><div class="cam-cell-lbl">Modos</div><div class="cam-cell-val">${modes}</div></div>
+      <div class="cam-cell"><div class="cam-cell-lbl">Sync Flash</div><div class="cam-cell-val hi">${cam.syncLbl}</div></div>
+      <div class="cam-cell"><div class="cam-cell-lbl">Medição</div><div class="cam-cell-val">${cam.metering}</div></div>
+      <div class="cam-cell"><div class="cam-cell-lbl">Pilhas</div><div class="cam-cell-val">${cam.battery}</div></div>
+    </div>
+    ${cam.lensNote?`<div style="font-size:11px;color:var(--amb);background:rgba(200,136,44,0.07);padding:7px 10px;border-radius:3px;margin-bottom:9px">${cam.lensNote}</div>`:''}
+    <div class="cam-notes">${cam.notes}</div>
+    <div class="cam-best">⚡ Ideal para: ${cam.best}</div>
+  `;
+}
+
+// ──────────────────────────────────────────────────
+// CÂMARA DO TELEMÓVEL
+// ──────────────────────────────────────────────────
+async function toggleCam(){
+  camOn?stopCam():await startCam();
+}
+async function startCam(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}
+    });
+    const vid=document.getElementById('vid');
+    vid.srcObject=stream;
+    document.getElementById('video-wrap').style.display='block';
+    document.getElementById('startPh').style.display='none';
+    document.getElementById('btnCam').textContent='■ Parar Câmara';
+    document.getElementById('btnCam').classList.add('on');
+    document.getElementById('mTag').style.display='inline-block';
+    camOn=true;
+    vid.onloadedmetadata=()=>loopStart(vid,stream);
+  }catch(e){
+    alert('Erro ao aceder à câmara:\n'+e.message+'\n\nVerifique se está a usar HTTPS ou localhost.');
+  }
+}
+function stopCam(){
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  stream=null;
+  if(raf) cancelAnimationFrame(raf);
+  raf=null; camOn=false; curEV=null;
+  document.getElementById('video-wrap').style.display='none';
+  document.getElementById('startPh').style.display='block';
+  document.getElementById('btnCam').textContent='▶ Activar Câmara';
+  document.getElementById('btnCam').classList.remove('on');
+  document.getElementById('mTag').style.display='none';
+  document.getElementById('evVal').textContent='—';
+  document.getElementById('evDesc').textContent='—';
+  updateNeedle(null);
+}
+
+// ──────────────────────────────────────────────────
+// LOOP DE MEDIÇÃO
+// ──────────────────────────────────────────────────
+function loopStart(vid,st){
+  const cvs=document.getElementById('cvs');
+  const ctx=cvs.getContext('2d');
+  function measure(ts){
+    if(!camOn){return;}
+    raf=requestAnimationFrame(measure);
+    if(ts-lastTs<220) return; // ~4fps
+    lastTs=ts;
+    let ev=null, method=null;
+    // MÉTODO 1: metadados do sensor
+    try{
+      const trk=st.getVideoTracks()[0];
+      const s=trk.getSettings();
+      if(s.exposureTime&&s.exposureTime>0&&s.exposureTime<10){
+        const pAp=parseFloat(document.getElementById('phoneApSel').value);
+        const sISO=s.iso||100;
+        const fISO=parseInt(document.getElementById('isoSel').value);
+        const cal=parseFloat(document.getElementById('calibSl').value);
+        ev=calcEVfromSensor(s.exposureTime,sISO,pAp,fISO,cal);
+        method='sensor';
+      }
+    }catch(e){}
+    // MÉTODO 2: luminância de pixel
+    if(ev===null){
+      try{
+        ctx.drawImage(vid,0,0,cvs.width,cvs.height);
+        const id=ctx.getImageData(0,0,cvs.width,cvs.height);
+        const lum=avgLinLum(id.data);
+        const cal=parseFloat(document.getElementById('calibSl').value);
+        ev=calcEVfromPixel(lum,cal);
+        method='pixel';
+      }catch(e){ return; }
+    }
+    curEV=ev;
+    showEV(ev,method);
+  }
+  requestAnimationFrame(measure);
+}
+
+function avgLinLum(data){
+  let tot=0,n=0;
+  for(let i=0;i<data.length;i+=32){
+    const r=data[i]/255,g=data[i+1]/255,b=data[i+2]/255;
+    const rL=r<=0.04045?r/12.92:Math.pow((r+0.055)/1.055,2.4);
+    const gL=g<=0.04045?g/12.92:Math.pow((g+0.055)/1.055,2.4);
+    const bL=b<=0.04045?b/12.92:Math.pow((b+0.055)/1.055,2.4);
+    tot+=0.2126*rL+0.7152*gL+0.0722*bL; n++;
+  }
+  return n>0?tot/n:0;
+}
+
+function showEV(ev,method){
+  const ec=Math.max(0,Math.min(20,ev));
+  const evEl=document.getElementById('evVal');
+  evEl.textContent=ec.toFixed(1);
+  evEl.style.color=ec>=9&&ec<=14?'var(--grn2)':ec<5||ec>17?'var(--red2)':'var(--amb2)';
+  document.getElementById('evDesc').textContent=evDesc(ec);
+  const tag=document.getElementById('mTag');
+  if(method==='sensor'){
+    tag.textContent='✓ dados do sensor';
+    tag.className='method-tag m-sensor';
+  }else{
+    tag.textContent='≈ luminância de pixel';
+    tag.className='method-tag m-pixel';
+  }
+  document.getElementById('vidBadge').textContent=method==='sensor'?'SENSOR':'PIXEL';
+  updateNeedle(ec);
+  updateZonePtr(ec);
+  renderRecs(ec);
+}
+</script>
+</body>
+</html>
